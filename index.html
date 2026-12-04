@@ -1009,7 +1009,7 @@
               id="promptTitleInput"
               class="form-control"
               type="text"
-              maxlength="200"
+              maxlength="100"
               placeholder="예: 감성 수채화 프로필 만들기"
               required
             />
@@ -1028,13 +1028,13 @@
               id="promptContentInput"
               class="form-control"
               rows="15"
-              maxlength="20000"
+              maxlength="10000"
               placeholder="줄바꿈이나 [괄호]를 포함해 프롬프트 전체 내용을 자유롭게 입력하세요."
               required
             ></textarea>
             <div class="form-hint">
               <span>줄바꿈과 [ ] 괄호가 그대로 저장됩니다.</span>
-              <span id="contentCharCount" class="tabular-nums">0 / 20,000자</span>
+              <span id="contentCharCount" class="tabular-nums">0 / 10,000자</span>
             </div>
           </div>
           <div id="formErrorBox" class="form-error" role="alert"></div>
@@ -1162,7 +1162,7 @@
 
       async function testConnection() {
         try {
-          await getDocFromServer(doc(db, 'test', 'connection'));
+          await getDocFromServer(doc(db, PROMPTS_COLLECTION, 'connection-check'));
         } catch (error) {
           if (error instanceof Error && error.message.includes('the client is offline')) {
             console.error('Please check your Firebase configuration.');
@@ -1583,7 +1583,10 @@
       }
 
       function openFormModal(prompt = null) {
-        if (!isAdmin) return;
+        if (!isAdmin) {
+          showToast('관리자만 할 수 있어요');
+          return;
+        }
         formErrorBox.classList.remove('visible');
         formErrorBox.textContent = '';
 
@@ -1616,7 +1619,10 @@
       }
 
       function openConfirmModal(promptId) {
-        if (!isAdmin) return;
+        if (!isAdmin) {
+          showToast('관리자만 할 수 있어요');
+          return;
+        }
         const prompt = allPrompts.find((p) => p.id === promptId);
         if (!prompt) return;
         deletingPromptId = promptId;
@@ -1635,7 +1641,7 @@
 
       function updateCharCount() {
         const len = promptContentInput.value.length;
-        contentCharCount.textContent = `${len.toLocaleString('ko-KR')} / 20,000자`;
+        contentCharCount.textContent = `${len.toLocaleString('ko-KR')} / 10,000자`;
       }
 
       // Auth Actions
@@ -1683,7 +1689,12 @@
       // Firestore Operations (Admin Only)
       async function savePromptFromForm(event) {
         event.preventDefault();
-        if (!isAdmin) return;
+        if (!isAdmin) {
+          showToast('관리자만 할 수 있어요');
+          formErrorBox.textContent = '관리자만 할 수 있어요';
+          formErrorBox.classList.add('visible');
+          return;
+        }
         formErrorBox.classList.remove('visible');
 
         const title = promptTitleInput.value.trim();
@@ -1696,8 +1707,8 @@
           promptTitleInput.focus();
           return;
         }
-        if (title.length > 200) {
-          formErrorBox.textContent = '제목은 200자 이하로 입력해 주세요.';
+        if (title.length > 100) {
+          formErrorBox.textContent = '제목은 100자 이하로 입력해 주세요.';
           formErrorBox.classList.add('visible');
           promptTitleInput.focus();
           return;
@@ -1713,8 +1724,8 @@
           promptContentInput.focus();
           return;
         }
-        if (content.length > 20000) {
-          formErrorBox.textContent = '내용은 20,000자 이하로 입력해 주세요.';
+        if (content.length > 10000) {
+          formErrorBox.textContent = '내용은 10,000자 이하로 입력해 주세요.';
           formErrorBox.classList.add('visible');
           promptContentInput.focus();
           return;
@@ -1756,8 +1767,16 @@
             showToast('저장됐어요!');
           }
         } catch (error) {
-          formErrorBox.textContent = '저장 권한이 없거나 오류가 발생했어요.';
+          const isPermissionError =
+            error instanceof Error &&
+            (error.message.includes('Missing or insufficient permissions') ||
+              error.message.includes('permission-denied'));
+          const msg = isPermissionError
+            ? '관리자만 할 수 있어요'
+            : '저장 권한이 없거나 오류가 발생했어요.';
+          formErrorBox.textContent = msg;
           formErrorBox.classList.add('visible');
+          if (isPermissionError) showToast('관리자만 할 수 있어요');
         } finally {
           saveFormBtn.disabled = false;
           saveFormBtn.textContent = '💾 저장하기';
@@ -1765,7 +1784,11 @@
       }
 
       async function executeDelete() {
-        if (!isAdmin || !deletingPromptId) return;
+        if (!isAdmin) {
+          showToast('관리자만 할 수 있어요');
+          return;
+        }
+        if (!deletingPromptId) return;
         const targetId = deletingPromptId;
         const targetPath = `${PROMPTS_COLLECTION}/${targetId}`;
 
@@ -1784,7 +1807,11 @@
           }
           showToast('삭제됐어요!');
         } catch (error) {
-          showToast('삭제 중 오류가 발생했어요.');
+          const isPermissionError =
+            error instanceof Error &&
+            (error.message.includes('Missing or insufficient permissions') ||
+              error.message.includes('permission-denied'));
+          showToast(isPermissionError ? '관리자만 할 수 있어요' : '삭제 중 오류가 발생했어요.');
         } finally {
           executeDeleteBtn.disabled = false;
           executeDeleteBtn.textContent = '삭제하기';

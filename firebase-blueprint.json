@@ -9,7 +9,7 @@
           "type": "string",
           "description": "Prompt title",
           "minLength": 1,
-          "maxLength": 200
+          "maxLength": 100
         },
         "category": {
           "type": "string",
@@ -19,9 +19,9 @@
         },
         "content": {
           "type": "string",
-          "description": "Full prompt text content (supports 1000+ chars and line breaks)",
+          "description": "Full prompt text content (supports 1000+ chars and line breaks up to 10000 chars)",
           "minLength": 1,
-          "maxLength": 20000
+          "maxLength": 10000
         },
         "createdAt": {
           "type": "string",
@@ -37,7 +37,7 @@
       "schema": {
         "$ref": "#/entities/Prompt"
       },
-      "description": "Collection of AI prompts displayed in creation order"
+      "description": "Collection of AI prompts readable by anyone and writable only by the admin"
     }
   }
 }

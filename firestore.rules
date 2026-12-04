@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Global Safety Net
+    // Global Safety Net: block all reads and writes on all other collections
     match /{document=**} {
       allow read, write: if false;
     }
@@ -39,14 +39,10 @@ service cloud.firestore {
     function isValidPrompt(data) {
       return data.keys().hasAll(['title', 'category', 'content', 'createdAt'])
         && data.keys().hasOnly(['title', 'category', 'content', 'createdAt'])
-        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
         && isValidCategory(data.category)
-        && data.content is string && data.content.size() >= 1 && data.content.size() <= 20000
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 10000
         && data.createdAt is timestamp;
-    }
-
-    match /test/connection {
-      allow get: if true;
     }
 
     match /prompts/{promptId} {
